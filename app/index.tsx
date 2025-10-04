@@ -1,30 +1,45 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, SafeAreaView, Text, View, Alert } from 'react-native';
+import { FlatList, Pressable, Text, TextInput, View, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useCostStore } from '../store/useCostStore';
 import { CostItemCard } from '../components/CostItemCard';
 import { EmptyState } from '../components/EmptyState';
 import { tokens } from '../theme/tokens';
+import { inRange, isISODate } from '../lib/date';
 
 export default function IndexScreen() {
   const router = useRouter();
   const { entries, filterType, setFilterType, clearAll } = useCostStore();
+
+  // NEW: search + date range
+  const [q, setQ] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [confirming, setConfirming] = useState(false);
-
-  const filtered = useMemo(() => {
-    if (filterType === 'All') return entries;
-    return entries.filter(e => e.type.toLowerCase() === filterType.toLowerCase());
-  }, [entries, filterType]);
-
-  const total = useMemo(
-    () => filtered.reduce((acc, cur) => acc + (Number(cur.amount) || 0), 0),
-    [filtered]
-  );
 
   const uniqueTypes = useMemo(() => {
     const set = new Set(entries.map(e => e.type.trim()).filter(Boolean));
     return ['All', ...Array.from(set)];
   }, [entries]);
+
+  const filtered = useMemo(() => {
+    const text = q.trim().toLowerCase();
+    return entries.filter(e => {
+      if (filterType !== 'All' && e.type.toLowerCase() !== filterType.toLowerCase()) return false;
+      if ((fromDate || toDate) && !inRange(e.date, fromDate || undefined, toDate || undefined)) return false;
+      if (text) {
+        const hay = `${e.type} ${e.description || ''}`.toLowerCase();
+        if (!hay.includes(text)) return false;
+      }
+      return true;
+    });
+  }, [entries, filterType, q, fromDate, toDate]);
+
+  const total = useMemo(
+    () => filtered.reduce((acc, cur) => acc + (Number(cur.amount) || 0), 0),
+    [filtered]
+  );
 
   const confirmClearAll = () => {
     if (confirming) return;
@@ -35,11 +50,20 @@ export default function IndexScreen() {
     ]);
   };
 
+  const dateInputStyle = {
+    borderWidth: 1,
+    borderColor: tokens.colors.border,
+    borderRadius: 10,
+    padding: 10,
+    flex: 1,
+  } as const;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: tokens.colors.bg }}>
       <View style={{ padding: 16, gap: 12 }}>
         <Text style={{ fontSize: 22, fontWeight: '700' }}>Construction Costs</Text>
 
+        {/* Type filter */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {uniqueTypes.map(t => (
             <Pressable
@@ -62,6 +86,40 @@ export default function IndexScreen() {
           )}
         </View>
 
+        {/* NEW: Search + Date range */}
+        <View style={{ gap: 10 }}>
+          <TextInput
+            value={q}
+            onChangeText={setQ}
+            placeholder="Search (type/description)"
+            autoCapitalize="none"
+            style={{ borderWidth: 1, borderColor: tokens.colors.border, borderRadius: 10, padding: 10 }}
+          />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <TextInput
+              value={fromDate}
+              onChangeText={setFromDate}
+              placeholder="From (YYYY-MM-DD)"
+              autoCapitalize="none"
+              style={dateInputStyle}
+            />
+            <TextInput
+              value={toDate}
+              onChangeText={setToDate}
+              placeholder="To (YYYY-MM-DD)"
+              autoCapitalize="none"
+              style={dateInputStyle}
+            />
+          </View>
+          {(fromDate && !isISODate(fromDate)) && (
+            <Text style={{ color: tokens.colors.danger, marginTop: -6 }}>Use format YYYY-MM-DD</Text>
+          )}
+          {(toDate && !isISODate(toDate)) && (
+            <Text style={{ color: tokens.colors.danger, marginTop: -6 }}>Use format YYYY-MM-DD</Text>
+          )}
+        </View>
+
+        {/* Total + Add */}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View>
             <Text style={{ color: tokens.colors.textMuted }}>Total</Text>
@@ -79,12 +137,9 @@ export default function IndexScreen() {
       <FlatList
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         data={filtered}
-        keyExtractor={item => item.id}
+        keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <CostItemCard
-            item={item}
-            onPress={() => router.push({ pathname: '/edit', params: { id: item.id } })}
-          />
+          <CostItemCard item={item} onPress={() => router.push({ pathname: '/edit', params: { id: item.id } })} />
         )}
         ListEmptyComponent={<EmptyState />}
       />

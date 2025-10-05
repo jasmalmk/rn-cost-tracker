@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCostStore } from '../store/useCostStore';
+import { useTypeStore } from '../store/useTypeStore';
 import { tokens } from '../theme/tokens';
 import { todayISO } from '../lib/date';
 
@@ -9,6 +10,7 @@ export default function EditScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { entries, add, update, remove } = useCostStore();
+  const types = useTypeStore((state) => state.types);
 
   const editing = useMemo(() => entries.find(e => e.id === id), [entries, id]);
   const [date, setDate] = useState(editing?.date ?? todayISO());
@@ -51,6 +53,36 @@ export default function EditScreen() {
           <Text style={{ fontSize: 22, fontWeight: '700' }}>{editing ? 'Edit Entry' : 'New Entry'}</Text>
           <TextInput value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" style={styles.input} />
           <TextInput value={type} onChangeText={setType} placeholder="Type (e.g. Cement)" style={styles.input} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {types.map(({ name, color }) => {
+              const selected = name === type;
+              return (
+                <Pressable
+                  key={name}
+                  onPress={() => setType(name)}
+                  style={{
+                    paddingVertical: 6,
+                    paddingHorizontal: 12,
+                    borderRadius: 20,
+                    backgroundColor: selected ? tokens.colors.primary : tokens.colors.pill,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <View
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: 4,
+                        marginRight: 6,
+                        backgroundColor: color,
+                      }}
+                    />
+                    <Text style={{ color: selected ? 'white' : tokens.colors.textMuted }}>{name}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
           <TextInput value={amount} onChangeText={setAmount} placeholder="Amount" keyboardType="numeric" style={styles.input} />
           <TextInput value={description} onChangeText={setDescription} placeholder="Description" style={styles.input} multiline />
           <Pressable onPress={onSave} style={styles.buttonPrimary}><Text style={styles.buttonText}>{editing ? 'Save' : 'Add'}</Text></Pressable>
@@ -61,9 +93,9 @@ export default function EditScreen() {
   );
 }
 
-const styles = {
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 10 },
-  buttonPrimary: { backgroundColor: '#2563EB', padding: 12, borderRadius: 8, alignItems: 'center' },
-  buttonDanger: { backgroundColor: '#EF4444', padding: 12, borderRadius: 8, alignItems: 'center' },
+const styles = StyleSheet.create({
+  input: { borderWidth: 1, borderColor: tokens.colors.border, borderRadius: 8, padding: 10, backgroundColor: 'white' },
+  buttonPrimary: { backgroundColor: tokens.colors.primary, padding: 12, borderRadius: 8, alignItems: 'center' },
+  buttonDanger: { backgroundColor: tokens.colors.danger, padding: 12, borderRadius: 8, alignItems: 'center' },
   buttonText: { color: 'white', fontWeight: '700' },
-};
+});

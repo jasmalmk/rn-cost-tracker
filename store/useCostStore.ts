@@ -15,6 +15,7 @@ type Actions = {
   remove: (id: string) => void;
   clearAll: () => void;
   setFilterType: (t: string) => void;
+  reassignType: (oldType: string, newType: string) => void;
 };
 
 export const useCostStore = create<State & Actions>()(
@@ -27,6 +28,14 @@ export const useCostStore = create<State & Actions>()(
       remove: (id) => set((s) => ({ entries: s.entries.filter(e => e.id !== id) })),
       clearAll: () => set({ entries: [] }),
       setFilterType: (t) => set({ filterType: t }),
+      reassignType: (oldType, newType) => set((s) => {
+        if (!oldType || oldType === newType) return {};
+        return {
+          entries: s.entries.map((entry) =>
+            entry.type === oldType ? { ...entry, type: newType } : entry
+          ),
+        };
+      }),
     }),
     { name: 'cost-entries-v1', storage: createJSONStorage(() => AsyncStorage) }
   )

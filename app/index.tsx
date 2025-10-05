@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useCostStore } from '../store/useCostStore';
+import { useTypeStore } from '../store/useTypeStore';
 import { CostItemCard } from '../components/CostItemCard';
 import { EmptyState } from '../components/EmptyState';
 import { tokens } from '../theme/tokens';
@@ -11,6 +12,7 @@ import { inRange, isISODate } from '../lib/date';
 export default function IndexScreen() {
   const router = useRouter();
   const { entries, filterType, setFilterType, clearAll } = useCostStore();
+  const types = useTypeStore((state) => state.types);
 
   // NEW: search + date range
   const [q, setQ] = useState('');
@@ -18,10 +20,36 @@ export default function IndexScreen() {
   const [toDate, setToDate] = useState('');
   const [confirming, setConfirming] = useState(false);
 
-  const uniqueTypes = useMemo(() => {
-    const set = new Set(entries.map(e => e.type.trim()).filter(Boolean));
-    return ['All', ...Array.from(set)];
-  }, [entries]);
+  const typeFilters = useMemo(() => {
+    const seen = new Set<string>();
+    const result: { name: string; color: string }[] = [];
+
+    const push = (name: string, color: string) => {
+      const normalized = name.trim();
+      if (!normalized) return;
+      const key = normalized.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      result.push({ name: normalized, color });
+    };
+
+    types.forEach((item) => push(item.name, item.color));
+    entries.forEach((entry) => {
+      const typeName = entry.type?.trim();
+      if (!typeName) return;
+      const key = typeName.toLowerCase();
+      if (seen.has(key)) return;
+      push(typeName, tokens.colors.textMuted);
+    });
+
+    return result;
+  }, [types, entries]);
+
+  useEffect(() => {
+    if (filterType === 'All') return;
+    const exists = typeFilters.some((t) => t.name.toLowerCase() === filterType.toLowerCase());
+    if (!exists) setFilterType('All');
+  }, [filterType, setFilterType, typeFilters]);
 
   const filtered = useMemo(() => {
     const text = q.trim().toLowerCase();
@@ -61,24 +89,57 @@ export default function IndexScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: tokens.colors.bg }}>
       <View style={{ padding: 16, gap: 12 }}>
-        <Text style={{ fontSize: 22, fontWeight: '700' }}>Construction Costs</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 22, fontWeight: '700' }}>Construction Costs</Text>
+          <Pressable
+            onPress={() => router.push('/types')}
+            style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: tokens.colors.pill }}
+          >
+            <Text style={{ color: tokens.colors.primary, fontWeight: '600' }}>Manage Types</Text>
+          </Pressable>
+        </View>
 
         {/* Type filter */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {uniqueTypes.map(t => (
-            <Pressable
-              key={t}
-              onPress={() => setFilterType(t)}
-              style={{
-                paddingVertical: 6,
-                paddingHorizontal: 12,
-                borderRadius: 20,
-                backgroundColor: filterType === t ? tokens.colors.primary : tokens.colors.pill,
-              }}
-            >
-              <Text style={{ color: filterType === t ? 'white' : tokens.colors.textMuted }}>{t}</Text>
-            </Pressable>
-          ))}
+          <Pressable
+            onPress={() => setFilterType('All')}
+            style={{
+              paddingVertical: 6,
+              paddingHorizontal: 12,
+              borderRadius: 20,
+              backgroundColor: filterType === 'All' ? tokens.colors.primary : tokens.colors.pill,
+            }}
+          >
+            <Text style={{ color: filterType === 'All' ? 'white' : tokens.colors.textMuted }}>All</Text>
+          </Pressable>
+          {typeFilters.map(({ name, color }) => {
+            const isSelected = filterType.toLowerCase() === name.toLowerCase();
+            return (
+              <Pressable
+                key={name}
+                onPress={() => setFilterType(name)}
+                style={{
+                  paddingVertical: 6,
+                  paddingHorizontal: 12,
+                  borderRadius: 20,
+                  backgroundColor: isSelected ? tokens.colors.primary : tokens.colors.pill,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <View
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      marginRight: 6,
+                      backgroundColor: color,
+                    }}
+                  />
+                  <Text style={{ color: isSelected ? 'white' : tokens.colors.textMuted }}>{name}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
           {entries.length > 0 && (
             <Pressable onPress={confirmClearAll} style={{ marginLeft: 'auto' }}>
               <Text style={{ color: tokens.colors.danger, fontWeight: '700' }}>Clear All</Text>

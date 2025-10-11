@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "rn-cost-tracker",
+    "name": "RCX Cost Tracker",
     "slug": "rn-cost-tracker",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,9 +8,9 @@
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#F7F7F8"
     },
     "ios": {
       "supportsTablet": true
@@ -18,10 +18,11 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#FFFFFF"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.jasmalmk.rncosttracker"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -29,6 +30,15 @@
     "plugins": [
       "expo-router"
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "3eb2df40-3b40-4187-a650-6fa6d2a7d9b2"
+      }
+    },
+    "owner": "jasmalmk"
   }
 }

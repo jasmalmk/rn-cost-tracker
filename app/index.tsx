@@ -91,12 +91,20 @@ export default function IndexScreen() {
       <View style={{ padding: 16, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontSize: 22, fontWeight: '700' }}>Construction Costs</Text>
-          <Pressable
-            onPress={() => router.push('/types')}
-            style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: tokens.colors.pill }}
-          >
-            <Text style={{ color: tokens.colors.primary, fontWeight: '600' }}>Manage Types</Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable
+              onPress={() => router.push('/summary')}
+              style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: tokens.colors.pill }}
+            >
+              <Text style={{ color: tokens.colors.primary, fontWeight: '600' }}>Summary</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/types')}
+              style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: tokens.colors.pill }}
+            >
+              <Text style={{ color: tokens.colors.primary, fontWeight: '600' }}>Manage Types</Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* Type filter */}

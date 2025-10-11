@@ -1,0 +1,22 @@
+Payment summary:
+Date	
+Amount Paid	
+Mode of Payment	
+Paid by
+Paid To
+Purpose	
+Notes
+--------------
+Material & Labour Details:
+Date	
+Type	
+Description	
+Amount	
+Paid By	
+Remarks
+
+Dashboard:
+------------
+Budget	    500000
+Total Paid	183000
+Total Cost	108730
